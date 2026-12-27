@@ -1,0 +1,27 @@
+[Unit]
+Description=Smart Bill Analyzer Python API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=sba
+Group=sba
+WorkingDirectory=/srv/smart-bill-analyzer
+EnvironmentFile=/etc/smart-bill-analyzer/api.env
+ExecStart=/usr/bin/python3 /srv/smart-bill-analyzer/backend_python/server.py
+Restart=on-failure
+RestartSec=3
+
+# Run a single process against SQLite and keep the filesystem surface tight.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/smart-bill-analyzer
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,223 @@
+@import 'tailwindcss';
+@font-face {
+  font-family: Inter;
+  src: url('/Inter.ttf') format('truetype');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Barlow;
+  src: url('/BarlowCondensed-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-display: swap;
+}
+
+@theme {
+  --font-sans: Inter, system-ui, sans-serif;
+  --font-display: Barlow, Impact, sans-serif;
+  --radius-md: 5px;
+  --radius-lg: 7px;
+  --radius-xl: 9px;
+  --radius-2xl: 12px;
+}
+:root {
+  --yellow: #fffc31;
+  --ivory: #f6f7eb;
+  --black: #000009;
+  --paper: var(--ivory);
+  --ink: var(--black);
+  --mid: color-mix(in srgb, var(--ink) 70%, var(--paper));
+  --muted: color-mix(in srgb, var(--ink) 65%, var(--paper));
+  --line: color-mix(in srgb, var(--ink) 21%, var(--paper));
+  --rule: color-mix(in srgb, var(--ink) 50%, var(--paper));
+  --wash: color-mix(in srgb, var(--ink) 5%, var(--paper));
+  --tint: color-mix(in srgb, var(--yellow) 28%, var(--paper));
+  --color-white: var(--paper);
+  --color-black: var(--black);
+  --color-slate-50: var(--paper);
+  --color-slate-100: var(--wash);
+  --color-slate-200: var(--line);
+  --color-slate-300: var(--rule);
+  --color-slate-400: var(--muted);
+  --color-slate-500: var(--muted);
+  --color-slate-600: var(--mid);
+  --color-slate-700: var(--ink);
+  --color-slate-800: var(--ink);
+  --color-slate-900: var(--ink);
+  --color-indigo-50: var(--tint);
+  --color-indigo-100: var(--tint);
+  --color-indigo-200: var(--line);
+  --color-indigo-300: var(--rule);
+  --color-indigo-500: var(--ink);
+  --color-indigo-600: var(--ink);
+  --color-indigo-700: var(--ink);
+  --color-indigo-800: var(--ink);
+  --color-rose-50: var(--tint);
+  --color-rose-200: var(--rule);
+  --color-rose-500: var(--ink);
+  --color-rose-600: var(--ink);
+  --color-rose-700: var(--ink);
+  --color-amber-50: var(--tint);
+  --color-amber-200: var(--line);
+  --color-amber-500: var(--ink);
+  --color-amber-800: var(--ink);
+  --color-sky-50: var(--wash);
+  --color-sky-200: var(--line);
+  --color-sky-500: var(--rule);
+  --color-sky-600: var(--ink);
+  --color-sky-700: var(--ink);
+  --color-emerald-50: var(--wash);
+  --color-emerald-200: var(--line);
+  --color-emerald-500: var(--ink);
+  --color-emerald-600: var(--ink);
+  --color-emerald-700: var(--ink);
+  --color-emerald-800: var(--ink);
+  --chart-axis: var(--mid);
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: var(--black);
+  --ink: var(--ivory);
+  --tint: color-mix(in srgb, var(--yellow) 16%, var(--black));
+}
+@layer base {
+  * {
+    border-color: var(--line);
+  }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    letter-spacing: 0;
+  }
+  button,
+  summary {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+  }
+  ::selection {
+    background: var(--yellow);
+    color: var(--black);
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: 0;
+  }
+  input,
+  select,
+  textarea {
+    accent-color: var(--ink);
+  }
+}
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--yellow);
+}
+main,
+footer {
+  overflow-wrap: anywhere;
+}
+input:not([type='checkbox']),
+textarea,
+select {
+  border-color: var(--rule);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--ink);
+  font-weight: 760;
+  font-size: 20px;
+  letter-spacing: 0;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.brand img {
+  width: 36px;
+  height: 36px;
+}
+[data-theme='dark'] .brand img {
+  background: var(--yellow);
+}
+.ui-button {
+  border: 1.5px solid transparent;
+  font-weight: 590;
+  letter-spacing: 0;
+  box-shadow: none;
+}
+.ui-button.solid,
+.ui-button.danger {
+  background: var(--ink);
+  color: var(--paper);
+}
+.ui-button.primary {
+  background: var(--yellow);
+  color: var(--black);
+  border-color: var(--ink);
+}
+.ui-button.outline-button {
+  border-color: var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+}
+.ui-button.danger-outline {
+  border-color: var(--rule);
+}
+.ui-button.danger-outline:hover {
+  background: var(--tint);
+}
+.ui-button:where(.primary, .solid, .outline-button, .danger, .danger-outline):hover {
+  box-shadow: 3px 3px 0 var(--ink);
+  transform: translate(-1px, -1px);
+}
+.ui-button:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+.ui-button:focus-visible {
+  box-shadow: 0 0 0 3px var(--yellow);
+}
+.recharts-default-tooltip {
+  background: var(--paper) !important;
+  color: var(--ink);
+  border-color: var(--line) !important;
+}
+.recharts-tooltip-item,
+.recharts-legend-item-text {
+  color: var(--ink) !important;
+}
+.recharts-tooltip-cursor {
+  fill: var(--wash);
+}
+@media (max-width: 520px) {
+  .brand {
+    font-size: 17px;
+    gap: 6px;
+  }
+  .brand img {
+    width: 30px;
+    height: 30px;
+  }
+}
+@media (max-width: 365px) {
+  .brand {
+    font-size: 15px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .ui-button:hover,
+  .ui-button:active {
+    transform: none !important;
+  }
+}

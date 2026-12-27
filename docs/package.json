@@ -1,0 +1,11 @@
+{
+  "scripts": {
+    "build:presentation": "node create_presentation.mjs"
+  },
+  "devDependencies": {
+    "pptxgenjs": "^4.0.1"
+  },
+  "overrides": {
+    "image-size": "^2.0.3"
+  }
+}

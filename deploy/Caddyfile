@@ -1,0 +1,16 @@
+# Replace api.example.com with your VPS API subdomain (DNS A/AAAA -> VPS IP).
+# Used with Option A: Cloudflare Pages serves the frontend and proxies /api/* here.
+api.example.com {
+	encode zstd gzip
+	request_body {
+		max_size 11MB
+	}
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		Strict-Transport-Security "max-age=31536000"
+	}
+
+	reverse_proxy 127.0.0.1:4000
+}

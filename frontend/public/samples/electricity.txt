@@ -1,0 +1,14 @@
+DEMO DATA
+Provider: Horizon Power
+Electricity Bill
+Customer: Alex Morgan
+Account: 76543821
+Billing period: 2026-06-01 to 2026-06-30
+Due date: 2026-07-14
+Energy Charges              INR 1050.00
+Fixed Charges               INR  160.00
+Fuel Adjustment Charges     INR   85.00
+Service Fee                 INR   75.00
+Service Fee                 INR   75.00
+Electricity Duty            INR  205.00
+Total Due                   INR 1650.00

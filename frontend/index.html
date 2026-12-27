@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      const root = document.documentElement
+      const dark = window.matchMedia('(prefers-color-scheme: dark)')
+      try { root.dataset.preference = localStorage.getItem('bill-theme') || 'system' } catch {}
+      function applyTheme() {
+        const choice = root.dataset.preference || 'system'
+        root.dataset.theme = choice === 'system' ? (dark.matches ? 'dark' : 'light') : choice
+      }
+      dark.addEventListener('change', applyTheme)
+      window.addEventListener('themechange', applyTheme)
+      applyTheme()
+    </script>
+    <link rel="preload" href="/BarlowCondensed-Bold.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="icon" href="/mark.svg" />
+    <meta name="description" content="Read your bills line by line, check for repeated fees and compare monthly charges. Try five sample bills without an account." />
+    <title>Smart Bill Analyzer — Clear breakdowns, instant anomaly detection</title>
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

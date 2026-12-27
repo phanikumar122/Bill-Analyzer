@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.env
+*.sqlite*
+*.log
+*.tsbuildinfo
+.local/
+.env.*
+!.env.example
+*.traineddata
+
+__pycache__/
+*.pyc

@@ -66,11 +66,11 @@ export function Assistant(){
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">Ask AI Assistant</h1>
             {config?.ai
-              ?<Badge variant="success">Provider configured · {config.host}</Badge>
+              ?<Badge variant="success">Provider configured · {config.host}{config.fallbackHost?` → ${config.fallbackHost}`:''}</Badge>
               :<Badge variant="neutral">Local RAG mode</Badge>}
           </div>
           <p className="mt-1 text-sm text-slate-500">
-            {config?.ai?`Your question, chat history and relevant bill details are shared with ${config.host}.`:'Search bills, check totals and compare statements locally. Ask about demo bills to see sample results separately.'}
+            {config?.ai?`Your question, chat history and relevant bill details are shared with ${config.host}${config.fallbackHost?` (fallback: ${config.fallbackHost})`:''}.`:'Search bills, check totals and compare statements locally. Ask about demo bills to see sample results separately.'}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -94,9 +94,9 @@ export function Assistant(){
                 <Sparkles className="h-5 w-5"/>
               </div>
               <div>
-                <div className="text-sm font-semibold text-slate-900">Local RAG is active</div>
+                <div className="text-sm font-semibold text-slate-900">Local hybrid RAG + policy grounding is active</div>
                 <p className="mt-0.5 text-xs text-slate-600">
-                  Local retrieval and bill-analysis tools work now. Connect a provider for model-led tool selection and richer explanations.
+                  Persistent SQLite RRF retrieval, reference policy notes, numeric verification, and reviewable action proposals work offline. Connect a provider for model-led tool selection.
                 </p>
               </div>
             </div>

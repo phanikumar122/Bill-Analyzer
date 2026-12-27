@@ -1,5 +1,5 @@
 import axios from 'axios'
-import type {AgentResponse,AiSettings,AiSettingsPatch,AppConfig,Bill,BillListItem,ChatTurn,ComparisonResponse,DisputeDraft,EditableBillFields,Insights,User} from './types'
+import type {AgentAction,AgentResponse,AiSettings,AiSettingsPatch,AppConfig,Bill,BillListItem,ChatTurn,ComparisonResponse,DisputeDraft,EditableBillFields,Insights,KnowledgeResponse,User} from './types'
 
 const client=axios.create({
   baseURL:'/api',
@@ -67,4 +67,8 @@ export const api={
     URL.revokeObjectURL(url)
   },
   draftDispute:async(id:string,payload:{anomalyId?:string|null,tone:'polite'|'firm'|'formal'})=>(await client.post<DisputeDraft>(`/bills/${id}/dispute`,payload)).data,
+  knowledge:async(params?:{q?:string,billType?:string,limit?:number})=>(await client.get<KnowledgeResponse>('/knowledge',{params})).data,
+  listActions:async(params?:{billId?:string,status?:string})=>(await client.get<AgentAction[]>('/actions',{params})).data,
+  approveAction:async(id:string)=>(await client.post<{action:AgentAction,bill:Bill|null}>(`/actions/${id}/approve`)).data,
+  dismissAction:async(id:string)=>(await client.post<{action:AgentAction,bill:Bill|null}>(`/actions/${id}/dismiss`)).data,
 }

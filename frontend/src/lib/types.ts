@@ -16,6 +16,9 @@ export type AppConfig={
   ai:boolean
   host:string|null
   model?:string|null
+  fallbackConfigured?:boolean
+  fallbackHost?:string|null
+  fallbackModel?:string|null
 }
 
 export type AiSettings={
@@ -59,6 +62,50 @@ export type AgentCitation={
   title:string
   provider:string|null
   periodEnd:string|null
+  chunkId?:string
+  kind?:string
+  page?:number
+  lineStart?:number
+  lineEnd?:number
+  snippet?:string
+  score?:number
+}
+
+export type PolicyCitation={
+  id:string
+  topic:string
+  billType:string
+  jurisdiction:string
+  source:string
+  disclaimer:string
+  content:string
+  snippet:string
+  score:number
+  dense?:boolean
+}
+
+export type VerificationReport={
+  verified:boolean
+  explicitCitations:boolean
+  validCitations:string[]
+  unknownCitations:string[]
+  missingInlineCitations:boolean
+  citationPrecision:number|null
+  numericClaimsChecked:number
+  unsupportedNumbers:number[]
+  numericFaithfulness:number
+}
+
+export type AgentAction={
+  id:string
+  billId:string
+  type:'mark_finding_disputed'|'save_dispute_draft'|'reclassify_charge'|string
+  title:string
+  reason:string
+  payload:Record<string,unknown>
+  status:'pending'|'approved'|'dismissed'
+  createdAt?:string
+  updatedAt?:string
 }
 
 export type AgentTraceStep={
@@ -71,7 +118,13 @@ export type AgentResponse={
   answer:string
   engine:string
   model:string|null
+  providerHost?:string|null
+  fallbackUsed?:boolean
+  rewrittenQuery?:string|null
   citations:AgentCitation[]
+  policyCitations?:PolicyCitation[]
+  verification?:VerificationReport
+  proposedActions?:AgentAction[]
   trace:AgentTraceStep[]
 }
 
@@ -81,6 +134,42 @@ export type DisputeDraft={
   keyPoints:string[]
   engine:string
   model:string|null
+  citations?:AgentCitation[]
+  policyCitations?:PolicyCitation[]
+  disclaimer?:string
+  verification?:VerificationReport
+  trace?:AgentTraceStep[]
+  proposedActions?:AgentAction[]
+}
+
+export type SavedDispute={
+  id:string
+  findingId?:string|null
+  findingTitle?:string|null
+  subject:string
+  body:string
+  tone:string
+  savedAt:string
+}
+
+export type KnowledgeResponse={
+  disclaimer:string
+  items:Array<{
+    id:string
+    topic?:string
+    billType:string
+    jurisdiction?:string
+    source?:string
+    content:string
+    snippet?:string
+  }>
+  stats:{
+    vectorModel:string
+    denseModel:string|null
+    knowledgeChunks:number
+    billChunks:number
+    denseIndexedChunks:number
+  }
 }
 
 export type Charge={
@@ -103,6 +192,7 @@ export type Finding={
   evidence:string
   recommendation:string
   amount:number|null
+  status?:'open'|'disputed'|'resolved'|string
 }
 
 export type Summary={
@@ -135,6 +225,7 @@ export type Bill={
   demo:boolean
   charges:Charge[]
   anomalies:Finding[]
+  disputes?:SavedDispute[]
   analysis:{
     id:string
     aiProvider:string

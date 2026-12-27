@@ -29,8 +29,12 @@ Optional environment variables:
 | Variable | Purpose |
 | --- | --- |
 | `NOUS_API_KEY` | Provider secret, read only by the Python API. `AI_API_KEY` is a compatibility fallback. |
-| `AI_BASE_URL` | OpenAI-compatible provider endpoint. |
-| `AI_MODEL` | Model name available at the configured endpoint. |
+| `AI_BASE_URL` | OpenAI-compatible primary provider endpoint (e.g., `https://api.groq.com/openai/v1`). |
+| `AI_MODEL` | Model name available at the primary endpoint (e.g., `openai/gpt-oss-120b`). |
+| `GEMINI_API_KEY` | Optional secondary failover key (Google Gemini OpenAI-compatible endpoint). Automatically used on HTTP `429` (with cooldown), `5xx`, or timeouts. |
+| `AI_FALLBACK_BASE_URL` | Optional fallback base URL; defaults to `https://generativelanguage.googleapis.com/v1beta/openai`. |
+| `AI_FALLBACK_MODEL` | Optional fallback model name; defaults to `gemini-2.5-flash`. |
+| `AI_FALLBACK_API_KEY` | Optional explicit fallback key overriding `GEMINI_API_KEY`. |
 | `AI_CONFIG_PATH` | Local AI configuration path; protect it as a secret. |
 | `AI_ADMIN_USER_ID` | Optional user ID allowed to manage saved AI settings. |
 | `LOCAL_EMBEDDING_MODEL` | Optional installed model served by a trusted local OpenAI-compatible embedding endpoint. |
@@ -54,21 +58,27 @@ python3 -m backend_python.check_local_agent
 
 The check uses synthetic statements in memory and requires a real model call to the spending tool, INR 983.28 in the answer, and all four supporting bill citations. It tests chat/tool use, not bill extraction quality. No model is downloaded by the script. Do not expose a local model server to the public internet.
 
-## Retrieval and evaluations
+## Retrieval, policy corpus, verification, and evaluations
 
-`retrieval.py` ranks statement, charge, overview, and finding passages using BM25 plus cosine similarity of sparse vectors built from a finite billing vocabulary. Optional dense embeddings can augment the offline ranking when `LOCAL_EMBEDDING_MODEL` is set and an installed trusted local server is available. The backend sends the query and scoped passages in batches to `http://127.0.0.1:11434/v1/embeddings`; no provider key is attached. Dense vectors are recomputed per query and discarded. Large queries, service failures, and invalid vectors fall back to offline ranking.
+`retrieval.py` maintains a persistent SQLite vector index (`rag_chunks`) storing line/page-accurate bill chunks and the 14-entry educational reference policy corpus (`knowledge_base.py`, `[P-...]`). Each chunk stores a deterministic 384-dim float32 local vector (`local-hybrid-ngram-v2`) plus optional cached neural embeddings when `LOCAL_EMBEDDING_MODEL` is set (synced incrementally by `content_hash`, removing the old 257-input ceiling). Retrieval combines BM25, billing concept overlap, fuzzy typo expansion, and vector similarity with Reciprocal Rank Fusion (RRF, `k=20`), lightweight cross-signal reranking, mild bill diversity dampening, and conversational query rewriting (`rewrite_query`).
 
-Run the offline suite from the repository root:
+`agent.py` adds:
+- **Numeric & citation grounding verification** (`verify_grounding`), paired with a 1-shot LLM self-repair round in `provider_chat` when unsupported figures appear and fail-closed fallback on fabricated citation tags.
+- **Evidence- and policy-grounded dispute drafting** (`POST /api/bills/{id}/dispute`) citing bill passages, prior comparisons, and `[P-...]` policy notes.
+- **Human-in-the-loop action proposals** (`agent_actions` table, `GET /api/actions`, `POST /api/actions/{id}/approve|dismiss`) for `mark_finding_disputed`, `reclassify_charge`, and `save_dispute_draft`.
+
+Run the offline suite and RAG evaluation benchmark from the repository root:
 
 ```sh
 SQLITE_PATH=:memory: LOCAL_EMBEDDING_MODEL="" python3 -m unittest discover -s backend_python -v
+python3 -m backend_python.eval_rag
 ```
 
-The suite checks deterministic amounts, charge categories, expected retrieval hits, source IDs, simulated provider tool calls, fallback behavior, and HTTP handler routes. It uses SQLite, synthetic data and mocked provider responses. A passing suite does not establish live-model accuracy, compatibility with a future PostgreSQL adapter, or zero extraction errors. Build a labeled evaluation set of representative documents before making accuracy claims.
+The suite passes 32 tests covering deterministic amounts, charge categories, persistent vector caching, RRF ranking, query rewriting, policy retrieval, simulated HTTP tool-call + self-repair loops, grounded disputes, HITL action approval/dismissal, and HTTP handler routes. It uses SQLite, synthetic data, and mocked provider responses (plus real local OCR/PDF parsing of the 5 repo sample files). A passing offline suite does not establish live external model accuracy; run `python3 -m backend_python.check_local_agent` against an approved local tool-calling model or build a representative labeled evaluation set of real documents before making accuracy claims.
 
 ## API deployment
 
-For the planned Cloudflare Pages + VPS layout, a Pages Function must proxy same-origin `/api/*` requests to the API and preserve session cookie headers. That proxy is not included in this repository yet. `APP_ORIGIN` is currently declared but not enforced by the Python API, so it is not a CORS or access-control mechanism. Keep the Python listener private behind TLS reverse proxying and enforce origin/network policy in the proxy layer until API-side origin validation is implemented.
+For the Cloudflare Pages + VPS layout, the same-origin proxy is implemented at `frontend/functions/api/[[path]].ts` (configure `API_ORIGIN` to your private HTTPS backend URL). `APP_ORIGIN` is currently declared but not enforced by the Python API, so it is not a CORS or access-control mechanism. Keep the Python listener private behind TLS reverse proxying and enforce origin/network policy in the proxy layer until API-side origin validation is implemented.
 
 For the initial deployment, use the current API with a private persistent SQLite file and a single API instance. Set `SQLITE_PATH` to a service-owned directory on the VPS, back up the database file, and test restoration. Do not place the database in the static frontend directory. A PostgreSQL adapter and migrations are only needed if you choose to migrate later.
 

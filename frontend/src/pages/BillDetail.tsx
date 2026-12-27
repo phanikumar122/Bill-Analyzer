@@ -2,7 +2,7 @@ import {useEffect,useMemo,useState} from 'react'
 import {Link,useNavigate,useParams,useSearchParams} from 'react-router'
 import {AlertTriangle,ArrowLeft,Bot,Check,CheckCircle2,Copy,Download,Edit3,GitCompare,Loader2,Mail,Plus,RefreshCw,Save,Send,Sparkles,Trash2,User} from 'lucide-react'
 import {Bar,BarChart,CartesianGrid,Legend,ResponsiveContainer,Tooltip,XAxis,YAxis} from 'recharts'
-import {AnswerSources,type ChatMessage} from '../components/AnswerSources'
+import {AnswerSources,GroundingMeta,type ChatMessage} from '../components/AnswerSources'
 import {useAuth} from '../context/AuthContext'
 import {api,apiError} from '../lib/api'
 import type {Bill,BillType,ChargeCategory,ChatTurn,ComparisonResponse,DisputeDraft,EditableBillFields} from '../lib/types'
@@ -47,6 +47,8 @@ function BillWorkspace({id}:{id:string|undefined}){
   const navigate=useNavigate()
   const [searchParams,setSearchParams]=useSearchParams()
   const initialTab=(searchParams.get('tab') as Tab)||'breakdown'
+  const highlightStart=Number.parseInt(searchParams.get('lineStart')||'',10)
+  const highlightEnd=Number.parseInt(searchParams.get('lineEnd')||'',10)||highlightStart
 
   const [bill,setBill]=useState<Bill|null>(null)
   const [comparison,setComparison]=useState<ComparisonResponse|null>(null)
@@ -86,6 +88,13 @@ function BillWorkspace({id}:{id:string|undefined}){
     }).finally(()=>{if(active)setLoading(false)})
     return ()=>{active=false}
   },[id])
+
+  const handleBillUpdated=(updated:Bill)=>{
+    setBill(updated)
+    setEdit(billToEditable(updated))
+    void api.compareBill(updated.id).then(setComparison).catch(()=>{})
+    setMessage('Approved agent action applied to this bill.')
+  }
 
   const switchTab=(next:Tab)=>{
     setTab(next)
@@ -512,6 +521,11 @@ function BillWorkspace({id}:{id:string|undefined}){
                         <span className={cn('h-1.5 w-1.5 rounded-full',SEVERITY_STYLES[a.severity].dot)}/>
                         {a.severity}
                       </span>
+                      {a.status&&a.status!=='open'&&(
+                        <Badge variant={a.status==='disputed'?'warning':'success'}>
+                          {a.status==='disputed'?'Disputed':'Resolved'}
+                        </Badge>
+                      )}
                       <h3 className="text-base font-semibold text-slate-900">{a.title}</h3>
                     </div>
                     {a.amount!==null&&(
@@ -736,7 +750,7 @@ function BillWorkspace({id}:{id:string|undefined}){
                   )}
                   <div className={`min-w-0 max-w-[82%] [overflow-wrap:anywhere] rounded-2xl px-3.5 py-2 text-sm leading-relaxed whitespace-pre-wrap ${m.role==='user'?'bg-indigo-600 text-white':'bg-slate-100 text-slate-900'}`}>
                     {m.content}
-                    {m.response&&<AnswerSources response={m.response}/>}
+                    {m.response&&<AnswerSources response={m.response} onBillUpdated={handleBillUpdated}/>}
                   </div>
                   {m.role==='user'&&(
                     <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-indigo-700">
@@ -852,6 +866,32 @@ function BillWorkspace({id}:{id:string|undefined}){
                       </ul>
                     </div>
                   )}
+                  <GroundingMeta
+                    engine={disputeDraft.engine}
+                    model={disputeDraft.model}
+                    citations={disputeDraft.citations}
+                    policyCitations={disputeDraft.policyCitations}
+                    verification={disputeDraft.verification}
+                    trace={disputeDraft.trace}
+                    proposedActions={disputeDraft.proposedActions}
+                    onBillUpdated={handleBillUpdated}
+                  />
+                </div>
+              )}
+
+              {bill.disputes&&bill.disputes.length>0&&(
+                <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">
+                  <div className="text-xs font-semibold text-emerald-900">Saved Dispute Drafts ({bill.disputes.length})</div>
+                  <div className="space-y-2">
+                    {bill.disputes.map(saved=>(
+                      <details key={saved.id} className="rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs">
+                        <summary className="cursor-pointer font-medium text-slate-800">
+                          {saved.subject} · <span className="text-slate-500">{saved.tone} · {formatDate(saved.savedAt)}</span>
+                        </summary>
+                        <pre className="mt-2 whitespace-pre-wrap font-sans text-xs text-slate-700">{saved.body}</pre>
+                      </details>
+                    ))}
+                  </div>
                 </div>
               )}
             </CardContent>
@@ -1001,12 +1041,31 @@ function BillWorkspace({id}:{id:string|undefined}){
         <Card>
           <CardHeader>
             <CardTitle>Raw Extracted Text</CardTitle>
-            <CardDescription>Source text extracted from the uploaded file or pasted directly.</CardDescription>
+            <CardDescription>
+              Source text extracted from the uploaded file or pasted directly.
+              {Number.isFinite(highlightStart)&&highlightStart>0&&` Highlighting cited lines ${highlightStart}${highlightEnd>highlightStart?`–${highlightEnd}`:''}.`}
+            </CardDescription>
           </CardHeader>
           <CardContent>
-            <pre className="max-h-[520px] overflow-auto whitespace-pre-wrap rounded-lg bg-slate-900 p-4 font-mono text-xs leading-relaxed text-white">
-              {bill.extractedText}
-            </pre>
+            <div className="max-h-[520px] overflow-auto rounded-lg bg-slate-900 py-3 font-mono text-xs leading-relaxed text-white">
+              {bill.extractedText.split('\n').map((line,idx)=>{
+                const lineNum=idx+1
+                const highlighted=Number.isFinite(highlightStart)&&highlightStart>0&&lineNum>=highlightStart&&lineNum<=highlightEnd
+                return (
+                  <div
+                    key={lineNum}
+                    ref={highlighted&&lineNum===highlightStart?el=>{el?.scrollIntoView({block:'center'})}:undefined}
+                    className={cn(
+                      'flex gap-3 px-4 py-0.5 whitespace-pre-wrap',
+                      highlighted&&'bg-amber-400/25 border-l-2 border-amber-300',
+                    )}
+                  >
+                    <span className="w-8 shrink-0 select-none text-right text-slate-400 tabular-nums">{lineNum}</span>
+                    <span className="min-w-0 flex-1">{line||' '}</span>
+                  </div>
+                )
+              })}
+            </div>
           </CardContent>
         </Card>
       )}
